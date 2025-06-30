@@ -20,37 +20,41 @@ import {
   Link as LinkIcon,
   Key,
   FileText,
-  Image
+  Image,
+  ArrowLeft
 } from 'lucide-react';
-import { Item, ItemType } from '@/lib/types';
 import { toast } from 'sonner';
+import { CodeBlock } from './CodeBlock';
+import { DatabaseItem, useItems } from '@/hooks/useItems';
 
 interface ItemDetailProps {
-  item: Item;
+  item: DatabaseItem;
   onEdit?: () => void;
   onDelete?: () => void;
+  onBack?: () => void;
 }
 
 const typeIcons = {
-  [ItemType.Command]: Terminal,
-  [ItemType.Config]: Settings,
-  [ItemType.Link]: LinkIcon,
-  [ItemType.Credential]: Key,
-  [ItemType.Note]: FileText,
-  [ItemType.Image]: Image,
+  Command: Terminal,
+  Config: Settings,
+  Link: LinkIcon,
+  Credential: Key,
+  Note: FileText,
+  Image: Image,
 };
 
 const typeColors = {
-  [ItemType.Command]: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
-  [ItemType.Config]: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
-  [ItemType.Link]: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-  [ItemType.Credential]: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
-  [ItemType.Note]: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
-  [ItemType.Image]: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200',
+  Command: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+  Config: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+  Link: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+  Credential: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
+  Note: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+  Image: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200',
 };
 
-export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete }) => {
+export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete, onBack }) => {
   const [showHistory, setShowHistory] = useState(false);
+  const { updateItem, deleteItem } = useItems();
   const Icon = typeIcons[item.type];
 
   const handleCopy = () => {
@@ -58,8 +62,20 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete }
     toast.success('Content copied to clipboard');
   };
 
-  const handleToggleFavorite = () => {
-    toast.success(item.favorite ? 'Removed from favorites' : 'Added to favorites');
+  const handleToggleFavorite = async () => {
+    const result = await updateItem(item.id, { favorite: !item.favorite });
+    if (result) {
+      toast.success(item.favorite ? 'Removed from favorites' : 'Added to favorites');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (confirm('Are you sure you want to delete this item?')) {
+      const success = await deleteItem(item.id);
+      if (success && onDelete) {
+        onDelete();
+      }
+    }
   };
 
   const extractUrls = (content: string) => {
@@ -67,17 +83,27 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete }
     return content.match(urlRegex) || [];
   };
 
+  const shouldShowCodeBlock = (content: string) => {
+    return content.includes('\n') || content.length > 100 || 
+           content.includes('function') || content.includes('SELECT') || 
+           content.includes('#!/') || content.includes('curl ');
+  };
+
   const renderContent = () => {
     const content = item.content;
     
-    if (item.type === ItemType.Link) {
+    if (item.type === 'Link') {
       const urls = extractUrls(content);
       
       return (
         <div className="space-y-4">
-          <div className="code-block">
-            <pre className="whitespace-pre-wrap font-mono text-sm">{content}</pre>
-          </div>
+          {shouldShowCodeBlock(content) ? (
+            <CodeBlock code={content} />
+          ) : (
+            <div className="code-block">
+              <pre className="whitespace-pre-wrap font-mono text-sm">{content}</pre>
+            </div>
+          )}
           {urls.length > 0 && (
             <div className="space-y-2">
               <h4 className="font-medium text-sm">Quick Links:</h4>
@@ -97,6 +123,10 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete }
           )}
         </div>
       );
+    }
+
+    if (shouldShowCodeBlock(content)) {
+      return <CodeBlock code={content} />;
     }
 
     return (
@@ -120,6 +150,13 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete }
 
   return (
     <div className="space-y-6 animate-fade-in">
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="sm" onClick={onBack} className="gap-2">
+          <ArrowLeft className="h-4 w-4" />
+          Back to List
+        </Button>
+      </div>
+
       <Card>
         <CardHeader>
           <div className="flex items-start justify-between">
@@ -129,7 +166,9 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete }
                   <Icon className="h-3 w-3 mr-1" />
                   {item.type}
                 </Badge>
-                <Badge variant="outline">{item.category.name}</Badge>
+                {item.categories && (
+                  <Badge variant="outline">{item.categories.name}</Badge>
+                )}
               </div>
               
               <div className="flex items-center gap-2">
@@ -175,7 +214,7 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete }
                 <History className="h-3 w-3" />
                 History
               </Button>
-              <Button variant="outline" size="sm" onClick={onDelete} className="gap-2 text-destructive">
+              <Button variant="outline" size="sm" onClick={handleDelete} className="gap-2 text-destructive">
                 <Trash2 className="h-3 w-3" />
                 Delete
               </Button>
@@ -205,11 +244,11 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete }
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
-                Created: {formatDate(item.createdAt)}
+                Created: {formatDate(item.created_at)}
               </div>
               <div className="flex items-center gap-1">
                 <User className="h-3 w-3" />
-                {item.owner.email}
+                {item.profiles?.email || 'Unknown'}
               </div>
             </div>
           </div>
@@ -229,7 +268,7 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete }
                   <span className="text-sm">Latest version</span>
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {formatDate(item.createdAt)}
+                  {formatDate(item.created_at)}
                 </div>
               </div>
               <div className="text-sm text-muted-foreground text-center py-4">

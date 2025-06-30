@@ -1,13 +1,84 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
 import { ItemList } from '@/components/ItemList';
 import { ItemDetail } from '@/components/ItemDetail';
-import { mockItems } from '@/lib/mockData';
-import { Item } from '@/lib/types';
+import { AuthPage } from '@/components/AuthPage';
+import { CreateItemModal } from '@/components/CreateItemModal';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { useItems, DatabaseItem } from '@/hooks/useItems';
 
 const Index = () => {
-  const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+  const [selectedItem, setSelectedItem] = useState<DatabaseItem | null>(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const { user, loading: authLoading } = useAuth();
+  const { items, loading: itemsLoading } = useItems();
+  const { id, type } = useParams();
+
+  // Show auth page if not authenticated
+  if (authLoading) {
+    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  }
+
+  if (!user) {
+    return <AuthPage />;
+  }
+
+  // Filter items based on route
+  const getFilteredItems = () => {
+    let filtered = [...items];
+
+    if (id && !isNaN(Number(id))) {
+      // Category filter
+      filtered = filtered.filter(item => item.category_id === Number(id));
+    } else if (type) {
+      // Type filter
+      const typeMap: { [key: string]: string } = {
+        command: 'Command',
+        config: 'Config',
+        link: 'Link',
+        credential: 'Credential',
+        note: 'Note',
+        image: 'Image'
+      };
+      filtered = filtered.filter(item => item.type === typeMap[type]);
+    } else if (window.location.pathname === '/favorites') {
+      filtered = filtered.filter(item => item.favorite);
+    } else if (window.location.pathname === '/important') {
+      filtered = filtered.filter(item => item.important);
+    } else if (window.location.pathname === '/secure') {
+      filtered = filtered.filter(item => item.secure);
+    }
+
+    return filtered;
+  };
+
+  const getPageTitle = () => {
+    if (id && !isNaN(Number(id))) {
+      const category = items.find(item => item.category_id === Number(id))?.categories?.name;
+      return category ? `${category} Documentation` : 'Category Documentation';
+    } else if (type) {
+      const typeMap: { [key: string]: string } = {
+        command: 'Commands',
+        config: 'Configurations',
+        link: 'Links',
+        credential: 'Credentials',
+        note: 'Notes',
+        image: 'Images'
+      };
+      return typeMap[type] || 'Documentation';
+    } else if (window.location.pathname === '/favorites') {
+      return 'Favorite Items';
+    } else if (window.location.pathname === '/important') {
+      return 'Important Items';
+    } else if (window.location.pathname === '/secure') {
+      return 'Secure Items';
+    }
+    return 'Documentation Portal';
+  };
 
   if (selectedItem) {
     return (
@@ -19,6 +90,7 @@ const Index = () => {
             console.log('Delete item:', selectedItem.id);
             setSelectedItem(null);
           }}
+          onBack={() => setSelectedItem(null)}
         />
       </Layout>
     );
@@ -26,10 +98,31 @@ const Index = () => {
 
   return (
     <Layout>
-      <ItemList
-        items={mockItems}
-        title="Documentation Portal"
-        onItemClick={setSelectedItem}
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-bold">{getPageTitle()}</h1>
+            <p className="text-muted-foreground">
+              {itemsLoading ? 'Loading...' : `${getFilteredItems().length} items found`}
+            </p>
+          </div>
+          <Button onClick={() => setShowCreateModal(true)} className="gap-2">
+            <Plus className="h-4 w-4" />
+            Add Item
+          </Button>
+        </div>
+
+        <ItemList
+          items={getFilteredItems()}
+          title={getPageTitle()}
+          onItemClick={setSelectedItem}
+          loading={itemsLoading}
+        />
+      </div>
+
+      <CreateItemModal 
+        open={showCreateModal} 
+        onClose={() => setShowCreateModal(false)} 
       />
     </Layout>
   );

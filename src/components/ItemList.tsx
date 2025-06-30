@@ -14,22 +14,24 @@ import {
   Shield
 } from 'lucide-react';
 import { ItemCard } from './ItemCard';
-import { Item, ItemType, FilterOptions } from '@/lib/types';
+import { DatabaseItem } from '@/hooks/useItems';
 
 interface ItemListProps {
-  items: Item[];
+  items: DatabaseItem[];
   title?: string;
-  onItemClick?: (item: Item) => void;
+  onItemClick?: (item: DatabaseItem) => void;
+  loading?: boolean;
 }
 
 export const ItemList: React.FC<ItemListProps> = ({ 
   items, 
   title = "All Items",
-  onItemClick 
+  onItemClick,
+  loading = false
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [typeFilter, setTypeFilter] = useState<ItemType | 'all'>('all');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
   const [showFavorites, setShowFavorites] = useState(false);
   const [showImportant, setShowImportant] = useState(false);
   const [showSecure, setShowSecure] = useState(false);
@@ -54,8 +56,8 @@ export const ItemList: React.FC<ItemListProps> = ({
 
     // Sort by creation date
     filtered.sort((a, b) => {
-      const dateA = new Date(a.createdAt).getTime();
-      const dateB = new Date(b.createdAt).getTime();
+      const dateA = new Date(a.created_at).getTime();
+      const dateB = new Date(b.created_at).getTime();
       return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
     });
 
@@ -64,17 +66,16 @@ export const ItemList: React.FC<ItemListProps> = ({
 
   const activeFiltersCount = [showFavorites, showImportant, showSecure, typeFilter !== 'all'].filter(Boolean).length;
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="text-muted-foreground">Loading items...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">{title}</h1>
-          <p className="text-muted-foreground">
-            {filteredAndSortedItems.length} of {items.length} items
-          </p>
-        </div>
-      </div>
-
       {/* Search and Filters */}
       <div className="space-y-4">
         <div className="flex gap-4">
@@ -88,15 +89,18 @@ export const ItemList: React.FC<ItemListProps> = ({
             />
           </div>
           
-          <Select value={typeFilter} onValueChange={(value) => setTypeFilter(value as ItemType | 'all')}>
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="w-48">
               <SelectValue placeholder="Filter by type" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Types</SelectItem>
-              {Object.values(ItemType).map(type => (
-                <SelectItem key={type} value={type}>{type}</SelectItem>
-              ))}
+              <SelectItem value="Command">Command</SelectItem>
+              <SelectItem value="Config">Config</SelectItem>
+              <SelectItem value="Link">Link</SelectItem>
+              <SelectItem value="Credential">Credential</SelectItem>
+              <SelectItem value="Note">Note</SelectItem>
+              <SelectItem value="Image">Image</SelectItem>
             </SelectContent>
           </Select>
 
@@ -159,7 +163,7 @@ export const ItemList: React.FC<ItemListProps> = ({
           <div className="text-muted-foreground">
             {searchQuery || activeFiltersCount > 0 
               ? "No items match your search criteria"
-              : "No items found"
+              : "No items found. Create your first item to get started!"
             }
           </div>
         </div>

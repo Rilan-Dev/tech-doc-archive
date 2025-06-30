@@ -9,16 +9,150 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      categories: {
+        Row: {
+          created_at: string | null
+          id: number
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: number
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      item_versions: {
+        Row: {
+          content: string
+          id: number
+          item_id: number | null
+          tags: string[] | null
+          updated_at: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          content: string
+          id?: number
+          item_id?: number | null
+          tags?: string[] | null
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          content?: string
+          id?: number
+          item_id?: number | null
+          tags?: string[] | null
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_versions_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      items: {
+        Row: {
+          category_id: number | null
+          content: string
+          created_at: string | null
+          favorite: boolean | null
+          id: number
+          important: boolean | null
+          owner_id: string | null
+          secure: boolean | null
+          tags: string[] | null
+          type: Database["public"]["Enums"]["item_type"]
+          updated_at: string | null
+        }
+        Insert: {
+          category_id?: number | null
+          content: string
+          created_at?: string | null
+          favorite?: boolean | null
+          id?: number
+          important?: boolean | null
+          owner_id?: string | null
+          secure?: boolean | null
+          tags?: string[] | null
+          type: Database["public"]["Enums"]["item_type"]
+          updated_at?: string | null
+        }
+        Update: {
+          category_id?: number | null
+          content?: string
+          created_at?: string | null
+          favorite?: boolean | null
+          id?: number
+          important?: boolean | null
+          owner_id?: string | null
+          secure?: boolean | null
+          tags?: string[] | null
+          type?: Database["public"]["Enums"]["item_type"]
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string | null
+          email: string
+          id: string
+          role: Database["public"]["Enums"]["user_role"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          id: string
+          role?: Database["public"]["Enums"]["user_role"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          id?: string
+          role?: Database["public"]["Enums"]["user_role"] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_category_with_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: number
+          name: string
+          item_count: number
+        }[]
+      }
     }
     Enums: {
-      [_ in never]: never
+      item_type: "Command" | "Config" | "Link" | "Credential" | "Note" | "Image"
+      user_role: "USER" | "ADMIN"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -133,6 +267,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      item_type: ["Command", "Config", "Link", "Credential", "Note", "Image"],
+      user_role: ["USER", "ADMIN"],
+    },
   },
 } as const

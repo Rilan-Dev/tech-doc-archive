@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Sidebar as SidebarBase,
@@ -21,30 +21,47 @@ import {
   Image,
   Star,
   AlertTriangle,
-  Shield
+  Shield,
+  LogOut
 } from 'lucide-react';
-import { mockCategories } from '@/lib/mockData';
-import { ItemType } from '@/lib/types';
+import { useItems } from '@/hooks/useItems';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
 
 const typeIcons = {
-  [ItemType.Command]: Terminal,
-  [ItemType.Config]: Settings,
-  [ItemType.Link]: LinkIcon,
-  [ItemType.Credential]: Key,
-  [ItemType.Note]: FileText,
-  [ItemType.Image]: Image,
+  Command: Terminal,
+  Config: Settings,
+  Link: LinkIcon,
+  Credential: Key,
+  Note: FileText,
+  Image: Image,
 };
-
-const quickFilters = [
-  { name: 'Favorites', icon: Star, path: '/favorites', count: 3 },
-  { name: 'Important', icon: AlertTriangle, path: '/important', count: 5 },
-  { name: 'Secure', icon: Shield, path: '/secure', count: 2 },
-];
 
 export const Sidebar: React.FC = () => {
   const location = useLocation();
+  const { items, categories } = useItems();
+  const { signOut } = useAuth();
   
   const isActive = (path: string) => location.pathname === path;
+
+  // Calculate counts
+  const favoriteCount = items.filter(item => item.favorite).length;
+  const importantCount = items.filter(item => item.important).length;
+  const secureCount = items.filter(item => item.secure).length;
+
+  const quickFilters = [
+    { name: 'Favorites', icon: Star, path: '/favorites', count: favoriteCount },
+    { name: 'Important', icon: AlertTriangle, path: '/important', count: importantCount },
+    { name: 'Secure', icon: Shield, path: '/secure', count: secureCount },
+  ];
+
+  const getCategoryCount = (categoryId: number) => {
+    return items.filter(item => item.category_id === categoryId).length;
+  };
+
+  const getTypeCount = (type: string) => {
+    return items.filter(item => item.type === type).length;
+  };
 
   return (
     <SidebarBase className="doc-sidebar w-64">
@@ -90,7 +107,7 @@ export const Sidebar: React.FC = () => {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {mockCategories.map((category) => (
+              {categories.map((category) => (
                 <SidebarMenuItem key={category.id}>
                   <SidebarMenuButton asChild>
                     <Link 
@@ -106,7 +123,7 @@ export const Sidebar: React.FC = () => {
                         <span className="text-sm">{category.name}</span>
                       </div>
                       <Badge variant="secondary" className="text-xs">
-                        {category.itemCount}
+                        {getCategoryCount(category.id)}
                       </Badge>
                     </Link>
                   </SidebarMenuButton>
@@ -122,29 +139,43 @@ export const Sidebar: React.FC = () => {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {Object.values(ItemType).map((type) => {
-                const Icon = typeIcons[type];
-                return (
-                  <SidebarMenuItem key={type}>
-                    <SidebarMenuButton asChild>
-                      <Link 
-                        to={`/type/${type.toLowerCase()}`}
-                        className={`flex items-center gap-3 p-2 rounded-lg transition-colors ${
-                          isActive(`/type/${type.toLowerCase()}`) 
-                            ? 'bg-primary/10 text-primary border border-primary/20' 
-                            : 'hover:bg-muted/50'
-                        }`}
-                      >
+              {Object.entries(typeIcons).map(([type, Icon]) => (
+                <SidebarMenuItem key={type}>
+                  <SidebarMenuButton asChild>
+                    <Link 
+                      to={`/type/${type.toLowerCase()}`}
+                      className={`flex items-center justify-between p-2 rounded-lg transition-colors ${
+                        isActive(`/type/${type.toLowerCase()}`) 
+                          ? 'bg-primary/10 text-primary border border-primary/20' 
+                          : 'hover:bg-muted/50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
                         <Icon className="h-4 w-4" />
                         <span className="text-sm">{type}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
+                      </div>
+                      <Badge variant="secondary" className="text-xs">
+                        {getTypeCount(type)}
+                      </Badge>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        <div className="mt-auto pt-4">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={signOut}
+            className="w-full gap-2"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </Button>
+        </div>
       </SidebarContent>
     </SidebarBase>
   );
