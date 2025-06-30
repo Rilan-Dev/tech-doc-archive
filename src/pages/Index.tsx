@@ -1,13 +1,37 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+
+import React, { useState } from 'react';
+import { Layout } from '@/components/Layout';
+import { ItemList } from '@/components/ItemList';
+import { ItemDetail } from '@/components/ItemDetail';
+import { mockItems } from '@/lib/mockData';
+import { Item } from '@/lib/types';
 
 const Index = () => {
+  const [selectedItem, setSelectedItem] = useState<Item | null>(null);
+
+  if (selectedItem) {
+    return (
+      <Layout>
+        <ItemDetail 
+          item={selectedItem}
+          onEdit={() => console.log('Edit item:', selectedItem.id)}
+          onDelete={() => {
+            console.log('Delete item:', selectedItem.id);
+            setSelectedItem(null);
+          }}
+        />
+      </Layout>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
-    </div>
+    <Layout>
+      <ItemList
+        items={mockItems}
+        title="Documentation Portal"
+        onItemClick={setSelectedItem}
+      />
+    </Layout>
   );
 };
 

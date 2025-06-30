@@ -1,3 +1,4 @@
+
 import type { Config } from "tailwindcss";
 
 export default {
@@ -61,6 +62,18 @@ export default {
 					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
+				},
+				// Documentation portal specific colors
+				doc: {
+					blue: 'hsl(215, 87%, 51%)',
+					'blue-dark': 'hsl(215, 87%, 41%)',
+					green: 'hsl(142, 71%, 45%)',
+					'green-dark': 'hsl(142, 71%, 35%)',
+					purple: 'hsl(262, 83%, 58%)',
+					orange: 'hsl(25, 95%, 53%)',
+					red: 'hsl(0, 84%, 60%)',
+					gray: 'hsl(220, 13%, 91%)',
+					'gray-dark': 'hsl(220, 13%, 18%)'
 				}
 			},
 			borderRadius: {
@@ -84,11 +97,21 @@ export default {
 					to: {
 						height: '0'
 					}
+				},
+				'fade-in': {
+					'0%': { opacity: '0', transform: 'translateY(10px)' },
+					'100%': { opacity: '1', transform: 'translateY(0)' }
+				},
+				'slide-in': {
+					'0%': { transform: 'translateX(-100%)' },
+					'100%': { transform: 'translateX(0)' }
 				}
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
-				'accordion-up': 'accordion-up 0.2s ease-out'
+				'accordion-up': 'accordion-up 0.2s ease-out',
+				'fade-in': 'fade-in 0.3s ease-out',
+				'slide-in': 'slide-in 0.3s ease-out'
 			}
 		}
 	},
