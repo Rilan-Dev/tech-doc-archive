@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -20,7 +19,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CodeBlock } from './CodeBlock';
-import { DatabaseItem } from '@/hooks/useItems';
+import { DatabaseItem } from '@/types/item';
 
 interface ItemCardProps {
   item: DatabaseItem;

@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -14,7 +13,7 @@ import {
   Shield
 } from 'lucide-react';
 import { ItemCard } from './ItemCard';
-import { DatabaseItem } from '@/hooks/useItems';
+import { DatabaseItem } from '@/types/item';
 
 interface ItemListProps {
   items: DatabaseItem[];

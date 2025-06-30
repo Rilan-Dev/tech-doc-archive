@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -10,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { X } from 'lucide-react';
 import { useItems } from '@/hooks/useItems';
+import { CreateItemData } from '@/types/item';
 
 interface CreateItemModalProps {
   open: boolean;
@@ -17,7 +17,7 @@ interface CreateItemModalProps {
 }
 
 export const CreateItemModal: React.FC<CreateItemModalProps> = ({ open, onClose }) => {
-  const [type, setType] = useState<'Command' | 'Config' | 'Link' | 'Credential' | 'Note' | 'Image'>('Command');
+  const [type, setType] = useState<CreateItemData['type']>('Command');
   const [content, setContent] = useState('');
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState<string[]>([]);

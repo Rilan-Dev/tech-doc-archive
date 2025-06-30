@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -25,7 +24,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CodeBlock } from './CodeBlock';
-import { DatabaseItem, useItems } from '@/hooks/useItems';
+import { DatabaseItem } from '@/types/item';
+import { useItems } from '@/hooks/useItems';
 
 interface ItemDetailProps {
   item: DatabaseItem;

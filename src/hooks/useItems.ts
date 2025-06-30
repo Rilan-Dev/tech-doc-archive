@@ -1,36 +1,9 @@
+
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
-
-export interface DatabaseItem {
-  id: number;
-  type: 'Command' | 'Config' | 'Link' | 'Credential' | 'Note' | 'Image';
-  content: string;
-  tags: string[];
-  created_at: string;
-  updated_at: string;
-  favorite: boolean;
-  important: boolean;
-  secure: boolean;
-  category_id: number | null;
-  owner_id: string;
-  categories?: {
-    id: number;
-    name: string;
-  } | null;
-  profiles?: {
-    id: string;
-    email: string;
-    role: 'USER' | 'ADMIN';
-  } | null;
-}
-
-export interface DatabaseCategory {
-  id: number;
-  name: string;
-  created_at: string;
-}
+import { DatabaseItem, DatabaseCategory, CreateItemData } from '@/types/item';
+import * as itemsApi from '@/services/itemsApi';
 
 export const useItems = () => {
   const [items, setItems] = useState<DatabaseItem[]>([]);
@@ -38,93 +11,27 @@ export const useItems = () => {
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
 
-  const fetchItems = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('items')
-        .select(`
-          *,
-          categories (id, name)
-        `)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching items:', error);
-        toast.error('Failed to load items');
-        return;
-      }
-
-      // Handle the response without trying to join profiles directly
-      const typedItems = (data || []).map(item => ({
-        ...item,
-        categories: item.categories || null,
-        profiles: null // We'll fetch profile info separately if needed
-      })) as DatabaseItem[];
-
-      setItems(typedItems);
-    } catch (error) {
-      console.error('Error:', error);
-      toast.error('Failed to load items');
-    }
+  const fetchItemsData = async () => {
+    const fetchedItems = await itemsApi.fetchItems();
+    setItems(fetchedItems);
   };
 
-  const fetchCategories = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('categories')
-        .select('*')
-        .order('name');
-
-      if (error) {
-        console.error('Error fetching categories:', error);
-        return;
-      }
-
-      setCategories(data || []);
-    } catch (error) {
-      console.error('Error:', error);
-    }
+  const fetchCategoriesData = async () => {
+    const fetchedCategories = await itemsApi.fetchCategories();
+    setCategories(fetchedCategories);
   };
 
-  const createItem = async (itemData: {
-    type: 'Command' | 'Config' | 'Link' | 'Credential' | 'Note' | 'Image';
-    content: string;
-    tags?: string[];
-    category_id?: number;
-    favorite?: boolean;
-    important?: boolean;
-    secure?: boolean;
-  }) => {
+  const createItem = async (itemData: CreateItemData) => {
     if (!user) {
       toast.error('You must be logged in to create items');
       return null;
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('items')
-        .insert([{
-          ...itemData,
-          owner_id: user.id,
-          tags: itemData.tags || []
-        }])
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error creating item:', error);
-        toast.error('Failed to create item');
-        return null;
-      }
-
-      toast.success('Item created successfully');
-      await fetchItems();
-      return data;
-    } catch (error) {
-      console.error('Error:', error);
-      toast.error('Failed to create item');
-      return null;
+    const result = await itemsApi.createItem(itemData, user.id);
+    if (result) {
+      await fetchItemsData();
     }
+    return result;
   };
 
   const updateItem = async (id: number, updates: Partial<DatabaseItem>) => {
@@ -133,29 +40,11 @@ export const useItems = () => {
       return null;
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('items')
-        .update(updates)
-        .eq('id', id)
-        .eq('owner_id', user.id)
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Error updating item:', error);
-        toast.error('Failed to update item');
-        return null;
-      }
-
-      toast.success('Item updated successfully');
-      await fetchItems();
-      return data;
-    } catch (error) {
-      console.error('Error:', error);
-      toast.error('Failed to update item');
-      return null;
+    const result = await itemsApi.updateItem(id, updates, user.id);
+    if (result) {
+      await fetchItemsData();
     }
+    return result;
   };
 
   const deleteItem = async (id: number) => {
@@ -164,33 +53,17 @@ export const useItems = () => {
       return false;
     }
 
-    try {
-      const { error } = await supabase
-        .from('items')
-        .delete()
-        .eq('id', id)
-        .eq('owner_id', user.id);
-
-      if (error) {
-        console.error('Error deleting item:', error);
-        toast.error('Failed to delete item');
-        return false;
-      }
-
-      toast.success('Item deleted successfully');
-      await fetchItems();
-      return true;
-    } catch (error) {
-      console.error('Error:', error);
-      toast.error('Failed to delete item');
-      return false;
+    const success = await itemsApi.deleteItem(id, user.id);
+    if (success) {
+      await fetchItemsData();
     }
+    return success;
   };
 
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
-      await Promise.all([fetchItems(), fetchCategories()]);
+      await Promise.all([fetchItemsData(), fetchCategoriesData()]);
       setLoading(false);
     };
 
@@ -205,8 +78,8 @@ export const useItems = () => {
     items,
     categories,
     loading,
-    fetchItems,
-    fetchCategories,
+    fetchItems: fetchItemsData,
+    fetchCategories: fetchCategoriesData,
     createItem,
     updateItem,
     deleteItem
