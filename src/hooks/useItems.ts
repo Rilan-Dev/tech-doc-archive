@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
@@ -45,8 +44,7 @@ export const useItems = () => {
         .from('items')
         .select(`
           *,
-          categories (id, name),
-          profiles (id, email, role)
+          categories (id, name)
         `)
         .order('created_at', { ascending: false });
 
@@ -56,11 +54,11 @@ export const useItems = () => {
         return;
       }
 
-      // Type assertion to handle the Supabase response properly
+      // Handle the response without trying to join profiles directly
       const typedItems = (data || []).map(item => ({
         ...item,
         categories: item.categories || null,
-        profiles: item.profiles || null
+        profiles: null // We'll fetch profile info separately if needed
       })) as DatabaseItem[];
 
       setItems(typedItems);
