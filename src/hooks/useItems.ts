@@ -19,12 +19,12 @@ export interface DatabaseItem {
   categories?: {
     id: number;
     name: string;
-  };
+  } | null;
   profiles?: {
     id: string;
     email: string;
     role: 'USER' | 'ADMIN';
-  };
+  } | null;
 }
 
 export interface DatabaseCategory {
@@ -56,7 +56,14 @@ export const useItems = () => {
         return;
       }
 
-      setItems(data || []);
+      // Type assertion to handle the Supabase response properly
+      const typedItems = (data || []).map(item => ({
+        ...item,
+        categories: item.categories || null,
+        profiles: item.profiles || null
+      })) as DatabaseItem[];
+
+      setItems(typedItems);
     } catch (error) {
       console.error('Error:', error);
       toast.error('Failed to load items');
