@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CodeBlock } from './CodeBlock';
+import { EditItemModal } from './EditItemModal';
 import { DatabaseItem } from '@/types/item';
 import { useItems } from '@/hooks/useItems';
 
@@ -54,7 +55,8 @@ const typeColors = {
 
 export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete, onBack }) => {
   const [showHistory, setShowHistory] = useState(false);
-  const { updateItem, deleteItem } = useItems();
+  const [showEditModal, setShowEditModal] = useState(false);
+  const { updateItem, deleteItem, fetchItems } = useItems();
   const Icon = typeIcons[item.type];
 
   const handleCopy = () => {
@@ -66,16 +68,24 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete, 
     const result = await updateItem(item.id, { favorite: !item.favorite });
     if (result) {
       toast.success(item.favorite ? 'Removed from favorites' : 'Added to favorites');
+      // Refresh the items list to show updated state
+      await fetchItems();
     }
   };
 
   const handleDelete = async () => {
     if (confirm('Are you sure you want to delete this item?')) {
       const success = await deleteItem(item.id);
-      if (success && onDelete) {
-        onDelete();
+      if (success) {
+        onDelete?.();
       }
     }
+  };
+
+  const handleEditSave = async () => {
+    // Refresh the items list after edit
+    await fetchItems();
+    setShowEditModal(false);
   };
 
   const extractUrls = (content: string) => {
@@ -149,135 +159,149 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete, 
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" onClick={onBack} className="gap-2">
-          <ArrowLeft className="h-4 w-4" />
-          Back to List
-        </Button>
-      </div>
+    <>
+      <div className="space-y-6 animate-fade-in">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={onBack} className="gap-2">
+            <ArrowLeft className="h-4 w-4" />
+            Back to List
+          </Button>
+        </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Badge className={typeColors[item.type]}>
-                  <Icon className="h-3 w-3 mr-1" />
-                  {item.type}
-                </Badge>
-                {item.categories && (
-                  <Badge variant="outline">{item.categories.name}</Badge>
-                )}
-              </div>
-              
-              <div className="flex items-center gap-2">
-                {item.favorite && (
-                  <Badge variant="secondary" className="gap-1">
-                    <Star className="h-3 w-3 text-yellow-500 fill-current" />
-                    Favorite
-                  </Badge>
-                )}
-                {item.important && (
-                  <Badge variant="secondary" className="gap-1">
-                    <AlertTriangle className="h-3 w-3 text-orange-500 fill-current" />
-                    Important
-                  </Badge>
-                )}
-                {item.secure && (
-                  <Badge variant="secondary" className="gap-1">
-                    <Shield className="h-3 w-3 text-red-500 fill-current" />
-                    Secure
-                  </Badge>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleToggleFavorite}
-                className={item.favorite ? 'text-yellow-500' : ''}
-              >
-                <Star className={`h-4 w-4 ${item.favorite ? 'fill-current' : ''}`} />
-              </Button>
-              <Button variant="outline" size="sm" onClick={handleCopy} className="gap-2">
-                <Copy className="h-3 w-3" />
-                Copy
-              </Button>
-              <Button variant="outline" size="sm" onClick={onEdit} className="gap-2">
-                <Edit className="h-3 w-3" />
-                Edit
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setShowHistory(!showHistory)} className="gap-2">
-                <History className="h-3 w-3" />
-                History
-              </Button>
-              <Button variant="outline" size="sm" onClick={handleDelete} className="gap-2 text-destructive">
-                <Trash2 className="h-3 w-3" />
-                Delete
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {renderContent()}
-
-          {item.tags.length > 0 && (
-            <div className="space-y-2">
-              <h4 className="font-medium text-sm">Tags:</h4>
-              <div className="flex flex-wrap gap-1">
-                {item.tags.map((tag) => (
-                  <Badge key={tag} variant="secondary" className="text-xs">
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <Separator />
-
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1">
-                <Calendar className="h-3 w-3" />
-                Created: {formatDate(item.created_at)}
-              </div>
-              <div className="flex items-center gap-1">
-                <User className="h-3 w-3" />
-                {item.profiles?.email || 'Unknown'}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {showHistory && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Version History</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+            <div className="flex items-start justify-between">
+              <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <Badge variant="secondary">Current</Badge>
-                  <span className="text-sm">Latest version</span>
+                  <Badge className={typeColors[item.type]}>
+                    <Icon className="h-3 w-3 mr-1" />
+                    {item.type}
+                  </Badge>
+                  {item.categories && (
+                    <Badge variant="outline">{item.categories.name}</Badge>
+                  )}
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  {formatDate(item.created_at)}
+                
+                <div className="flex items-center gap-2">
+                  {item.favorite && (
+                    <Badge variant="secondary" className="gap-1">
+                      <Star className="h-3 w-3 text-yellow-500 fill-current" />
+                      Favorite
+                    </Badge>
+                  )}
+                  {item.important && (
+                    <Badge variant="secondary" className="gap-1">
+                      <AlertTriangle className="h-3 w-3 text-orange-500 fill-current" />
+                      Important
+                    </Badge>
+                  )}
+                  {item.secure && (
+                    <Badge variant="secondary" className="gap-1">
+                      <Shield className="h-3 w-3 text-red-500 fill-current" />
+                      Secure
+                    </Badge>
+                  )}
                 </div>
               </div>
-              <div className="text-sm text-muted-foreground text-center py-4">
-                No previous versions available
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleToggleFavorite}
+                  className={item.favorite ? 'text-yellow-500' : ''}
+                >
+                  <Star className={`h-4 w-4 ${item.favorite ? 'fill-current' : ''}`} />
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleCopy} className="gap-2">
+                  <Copy className="h-3 w-3" />
+                  Copy
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setShowEditModal(true)} 
+                  className="gap-2"
+                >
+                  <Edit className="h-3 w-3" />
+                  Edit
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setShowHistory(!showHistory)} className="gap-2">
+                  <History className="h-3 w-3" />
+                  History
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleDelete} className="gap-2 text-destructive">
+                  <Trash2 className="h-3 w-3" />
+                  Delete
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            {renderContent()}
+
+            {item.tags.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="font-medium text-sm">Tags:</h4>
+                <div className="flex flex-wrap gap-1">
+                  {item.tags.map((tag) => (
+                    <Badge key={tag} variant="secondary" className="text-xs">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <Separator />
+
+            <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1">
+                  <Calendar className="h-3 w-3" />
+                  Created: {formatDate(item.created_at)}
+                </div>
+                <div className="flex items-center gap-1">
+                  <User className="h-3 w-3" />
+                  {item.profiles?.email || 'Unknown'}
+                </div>
               </div>
             </div>
           </CardContent>
         </Card>
-      )}
-    </div>
+
+        {showHistory && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Version History</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">Current</Badge>
+                    <span className="text-sm">Latest version</span>
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {formatDate(item.created_at)}
+                  </div>
+                </div>
+                <div className="text-sm text-muted-foreground text-center py-4">
+                  No previous versions available
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      <EditItemModal
+        item={item}
+        open={showEditModal}
+        onClose={() => setShowEditModal(false)}
+        onSave={handleEditSave}
+      />
+    </>
   );
 };

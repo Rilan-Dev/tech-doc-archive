@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
@@ -10,13 +11,39 @@ import { Plus } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useItems } from '@/hooks/useItems';
 import { DatabaseItem } from '@/types/item';
+import { supabase } from '@/integrations/supabase/client';
 
 const Index = () => {
   const [selectedItem, setSelectedItem] = useState<DatabaseItem | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const { user, loading: authLoading } = useAuth();
-  const { items, loading: itemsLoading } = useItems();
+  const { items, loading: itemsLoading, fetchItems } = useItems();
   const { id, type } = useParams();
+
+  // Set up real-time subscription for items
+  useEffect(() => {
+    if (!user) return;
+
+    const channel = supabase
+      .channel('items-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'items'
+        },
+        () => {
+          // Refresh items when any change occurs
+          fetchItems();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, fetchItems]);
 
   // Show auth page if not authenticated
   if (authLoading) {
@@ -82,7 +109,7 @@ const Index = () => {
 
   if (selectedItem) {
     return (
-      <Layout>
+      <Layout onItemClick={setSelectedItem}>
         <ItemDetail 
           item={selectedItem}
           onEdit={() => console.log('Edit item:', selectedItem.id)}
@@ -97,7 +124,7 @@ const Index = () => {
   }
 
   return (
-    <Layout>
+    <Layout onItemClick={setSelectedItem}>
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <div>

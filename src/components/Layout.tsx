@@ -1,23 +1,22 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 
 interface LayoutProps {
   children: React.ReactNode;
+  onItemClick?: (item: any) => void;
 }
 
-export const Layout: React.FC<LayoutProps> = ({ children }) => {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-
+export const Layout: React.FC<LayoutProps> = ({ children, onItemClick }) => {
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background">
+      <div className="min-h-screen flex w-full">
         <Sidebar />
         <div className="flex-1 flex flex-col">
-          <TopBar />
-          <main className="flex-1 p-6 overflow-auto">
+          <TopBar onItemClick={onItemClick} />
+          <main className="flex-1 p-6 bg-background">
             {children}
           </main>
         </div>
