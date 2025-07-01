@@ -149,6 +149,10 @@ export type Database = {
           item_count: number
         }[]
       }
+      get_current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Enums"]["user_role"]
+      }
     }
     Enums: {
       item_type: "Command" | "Config" | "Link" | "Credential" | "Note" | "Image"
