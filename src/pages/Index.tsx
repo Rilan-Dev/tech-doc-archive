@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
@@ -9,7 +8,8 @@ import { CreateItemModal } from '@/components/CreateItemModal';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useItems, DatabaseItem } from '@/hooks/useItems';
+import { useItems } from '@/hooks/useItems';
+import { DatabaseItem } from '@/types/item';
 
 const Index = () => {
   const [selectedItem, setSelectedItem] = useState<DatabaseItem | null>(null);
