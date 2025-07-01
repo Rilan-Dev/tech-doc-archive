@@ -20,10 +20,12 @@ import {
 import { toast } from 'sonner';
 import { CodeBlock } from './CodeBlock';
 import { DatabaseItem } from '@/types/item';
+import { cn } from '@/lib/utils';
 
 interface ItemCardProps {
   item: DatabaseItem;
   onClick?: () => void;
+  className?: string;
 }
 
 const typeIcons = {
@@ -44,7 +46,7 @@ const typeColors = {
   Image: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200',
 };
 
-export const ItemCard: React.FC<ItemCardProps> = ({ item, onClick }) => {
+export const ItemCard: React.FC<ItemCardProps> = ({ item, onClick, className }) => {
   const Icon = typeIcons[item.type];
   
   const handleCopy = (e: React.MouseEvent) => {
@@ -74,7 +76,10 @@ export const ItemCard: React.FC<ItemCardProps> = ({ item, onClick }) => {
 
   return (
     <Card 
-      className="doc-card cursor-pointer hover:scale-[1.02] transition-all duration-200 animate-fade-in"
+      className={cn(
+        "doc-card cursor-pointer hover:scale-[1.02] transition-all duration-200 animate-fade-in",
+        className
+      )}
       onClick={onClick}
     >
       <CardHeader className="pb-3">
