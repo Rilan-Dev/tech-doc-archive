@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -56,7 +57,7 @@ const typeColors = {
 export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete, onBack }) => {
   const [showHistory, setShowHistory] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
-  const { updateItem, deleteItem, fetchItems } = useItems();
+  const { updateItem, deleteItem } = useItems();
   const Icon = typeIcons[item.type];
 
   const handleCopy = () => {
@@ -68,8 +69,7 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete, 
     const result = await updateItem(item.id, { favorite: !item.favorite });
     if (result) {
       toast.success(item.favorite ? 'Removed from favorites' : 'Added to favorites');
-      // Refresh the items list to show updated state
-      await fetchItems();
+      onEdit?.(); // Trigger refresh
     }
   };
 
@@ -77,15 +77,14 @@ export const ItemDetail: React.FC<ItemDetailProps> = ({ item, onEdit, onDelete, 
     if (confirm('Are you sure you want to delete this item?')) {
       const success = await deleteItem(item.id);
       if (success) {
-        onDelete?.();
+        onDelete?.(); // Trigger refresh and navigate back
       }
     }
   };
 
   const handleEditSave = async () => {
-    // Refresh the items list after edit
-    await fetchItems();
     setShowEditModal(false);
+    onEdit?.(); // Trigger refresh
   };
 
   const extractUrls = (content: string) => {

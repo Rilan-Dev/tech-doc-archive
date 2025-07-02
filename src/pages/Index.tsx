@@ -107,16 +107,34 @@ const Index = () => {
     return 'Documentation Portal';
   };
 
+  const handleCreateItemSuccess = async () => {
+    setShowCreateModal(false);
+    await fetchItems(); // Refresh the items list
+  };
+
+  const handleEditSuccess = async () => {
+    await fetchItems(); // Refresh the items list
+    // Update the selected item if it's currently being viewed
+    if (selectedItem) {
+      const updatedItem = items.find(item => item.id === selectedItem.id);
+      if (updatedItem) {
+        setSelectedItem(updatedItem);
+      }
+    }
+  };
+
+  const handleDeleteSuccess = async () => {
+    await fetchItems(); // Refresh the items list
+    setSelectedItem(null); // Go back to list view
+  };
+
   if (selectedItem) {
     return (
       <Layout onItemClick={setSelectedItem}>
         <ItemDetail 
           item={selectedItem}
-          onEdit={() => console.log('Edit item:', selectedItem.id)}
-          onDelete={() => {
-            console.log('Delete item:', selectedItem.id);
-            setSelectedItem(null);
-          }}
+          onEdit={handleEditSuccess}
+          onDelete={handleDeleteSuccess}
           onBack={() => setSelectedItem(null)}
         />
       </Layout>
@@ -149,7 +167,8 @@ const Index = () => {
 
       <CreateItemModal 
         open={showCreateModal} 
-        onClose={() => setShowCreateModal(false)} 
+        onClose={() => setShowCreateModal(false)}
+        onSuccess={handleCreateItemSuccess}
       />
     </Layout>
   );

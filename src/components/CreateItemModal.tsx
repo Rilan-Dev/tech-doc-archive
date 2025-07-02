@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -14,9 +15,10 @@ import { CreateItemData } from '@/types/item';
 interface CreateItemModalProps {
   open: boolean;
   onClose: () => void;
+  onSuccess?: () => void;
 }
 
-export const CreateItemModal: React.FC<CreateItemModalProps> = ({ open, onClose }) => {
+export const CreateItemModal: React.FC<CreateItemModalProps> = ({ open, onClose, onSuccess }) => {
   const [type, setType] = useState<CreateItemData['type']>('Command');
   const [content, setContent] = useState('');
   const [tagInput, setTagInput] = useState('');
@@ -65,7 +67,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ open, onClose 
       setFavorite(false);
       setImportant(false);
       setSecure(false);
-      onClose();
+      onSuccess?.(); // Trigger success callback
     }
     setLoading(false);
   };
