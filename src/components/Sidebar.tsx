@@ -21,9 +21,11 @@ import {
   Star,
   AlertTriangle,
   Shield,
-  LogOut
+  LogOut,
+  Folder
 } from 'lucide-react';
 import { useItems } from '@/hooks/useItems';
+import { useProjects } from '@/hooks/useProjects';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 
@@ -39,6 +41,7 @@ const typeIcons = {
 export const Sidebar: React.FC = () => {
   const location = useLocation();
   const { items, categories } = useItems();
+  const { projects } = useProjects();
   const { signOut } = useAuth();
   
   const isActive = (path: string) => location.pathname === path;
@@ -96,6 +99,38 @@ export const Sidebar: React.FC = () => {
                   </SidebarMenuItem>
                 );
               })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup className="mt-6">
+          <SidebarGroupLabel className="text-sm font-semibold text-muted-foreground mb-3">
+            Projects
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {projects.map((project) => (
+                <SidebarMenuItem key={project.id}>
+                  <SidebarMenuButton asChild>
+                    <Link 
+                      to={`/project/${project.id}`}
+                      className={`flex items-center justify-between p-2 rounded-lg transition-colors ${
+                        isActive(`/project/${project.id}`) 
+                          ? 'bg-primary/10 text-primary border border-primary/20' 
+                          : 'hover:bg-muted/50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Folder className="h-4 w-4" />
+                        <span className="text-sm">{project.name}</span>
+                      </div>
+                      <Badge variant="secondary" className="text-xs">
+                        {items.filter(item => item.project_id === project.id).length}
+                      </Badge>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

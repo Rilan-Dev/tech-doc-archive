@@ -10,6 +10,7 @@ export interface DatabaseItem {
   important: boolean;
   secure: boolean;
   category_id: number | null;
+  project_id: string | null;
   owner_id: string;
   categories?: {
     id: number;
@@ -33,6 +34,7 @@ export interface CreateItemData {
   content: string;
   tags?: string[];
   category_id?: number;
+  project_id?: string;
   favorite?: boolean;
   important?: boolean;
   secure?: boolean;

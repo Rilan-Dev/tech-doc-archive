@@ -13,7 +13,8 @@ import {
   Shield,
   Upload,
   Plus,
-  LogOut
+  LogOut,
+  Folder
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -32,9 +33,10 @@ import { SettingsModal } from './SettingsModal';
 
 interface TopBarProps {
   onItemClick?: (item: any) => void;
+  onShowProjectModal?: () => void;
 }
 
-export const TopBar: React.FC<TopBarProps> = ({ onItemClick }) => {
+export const TopBar: React.FC<TopBarProps> = ({ onItemClick, onShowProjectModal }) => {
   const [darkMode, setDarkMode] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -101,6 +103,16 @@ export const TopBar: React.FC<TopBarProps> = ({ onItemClick }) => {
               className="h-9 w-9"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="gap-2"
+              onClick={onShowProjectModal}
+            >
+              <Folder className="h-4 w-4" />
+              New Project
             </Button>
 
             <Button 

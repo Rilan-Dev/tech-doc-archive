@@ -6,18 +6,25 @@ import { ItemList } from '@/components/ItemList';
 import { ItemDetail } from '@/components/ItemDetail';
 import { AuthPage } from '@/components/AuthPage';
 import { CreateItemModal } from '@/components/CreateItemModal';
+import { ProjectModal } from '@/components/ProjectModal';
+import { ProjectView } from '@/components/ProjectView';
+import { ProjectCard } from '@/components/ProjectCard';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useItems } from '@/hooks/useItems';
+import { useProjects } from '@/hooks/useProjects';
 import { DatabaseItem } from '@/types/item';
 import { supabase } from '@/integrations/supabase/client';
 
 const Index = () => {
   const [selectedItem, setSelectedItem] = useState<DatabaseItem | null>(null);
+  const [selectedProject, setSelectedProject] = useState<any>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showProjectModal, setShowProjectModal] = useState(false);
   const { user, loading: authLoading } = useAuth();
   const { items, loading: itemsLoading, fetchItems } = useItems();
+  const { projects, loading: projectsLoading, fetchProjects } = useProjects();
   const { id, type } = useParams();
 
   // Set up real-time subscription for items
@@ -54,6 +61,18 @@ const Index = () => {
     return <AuthPage />;
   }
 
+  // Handle project routing
+  useEffect(() => {
+    if (id && window.location.pathname.includes('/project/')) {
+      const project = projects.find(p => p.id === id);
+      if (project) {
+        setSelectedProject(project);
+      }
+    } else {
+      setSelectedProject(null);
+    }
+  }, [id, projects]);
+
   // Filter items based on route
   const getFilteredItems = () => {
     let filtered = [...items];
@@ -61,6 +80,9 @@ const Index = () => {
     if (id && !isNaN(Number(id))) {
       // Category filter
       filtered = filtered.filter(item => item.category_id === Number(id));
+    } else if (id && window.location.pathname.includes('/project/')) {
+      // Project filter
+      filtered = filtered.filter(item => item.project_id === id);
     } else if (type) {
       // Type filter
       const typeMap: { [key: string]: string } = {
@@ -112,6 +134,11 @@ const Index = () => {
     await fetchItems(); // Refresh the items list
   };
 
+  const handleCreateProjectSuccess = async () => {
+    setShowProjectModal(false);
+    await fetchProjects(); // Refresh the projects list
+  };
+
   const handleEditSuccess = async () => {
     await fetchItems(); // Refresh the items list
     // Update the selected item if it's currently being viewed
@@ -128,9 +155,21 @@ const Index = () => {
     setSelectedItem(null); // Go back to list view
   };
 
+  // Show project view if a project is selected
+  if (selectedProject) {
+    return (
+      <Layout onItemClick={setSelectedItem} onShowProjectModal={() => setShowProjectModal(true)}>
+        <ProjectView 
+          project={selectedProject}
+          onBack={() => setSelectedProject(null)}
+        />
+      </Layout>
+    );
+  }
+
   if (selectedItem) {
     return (
-      <Layout onItemClick={setSelectedItem}>
+      <Layout onItemClick={setSelectedItem} onShowProjectModal={() => setShowProjectModal(true)}>
         <ItemDetail 
           item={selectedItem}
           onEdit={handleEditSuccess}
@@ -141,8 +180,46 @@ const Index = () => {
     );
   }
 
+  // Show projects view on home page
+  if (window.location.pathname === '/') {
+    return (
+      <Layout onItemClick={setSelectedItem} onShowProjectModal={() => setShowProjectModal(true)}>
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-2xl font-bold">Projects</h1>
+              <p className="text-muted-foreground">
+                {projectsLoading ? 'Loading...' : `${projects.length} projects found`}
+              </p>
+            </div>
+            <Button onClick={() => setShowProjectModal(true)} className="gap-2">
+              <Plus className="h-4 w-4" />
+              New Project
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {projects.map((project) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                onClick={() => setSelectedProject(project)}
+              />
+            ))}
+          </div>
+        </div>
+
+        <ProjectModal
+          open={showProjectModal}
+          onClose={() => setShowProjectModal(false)}
+          onSuccess={handleCreateProjectSuccess}
+        />
+      </Layout>
+    );
+  }
+
   return (
-    <Layout onItemClick={setSelectedItem}>
+    <Layout onItemClick={setSelectedItem} onShowProjectModal={() => setShowProjectModal(true)}>
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <div>
@@ -169,6 +246,12 @@ const Index = () => {
         open={showCreateModal} 
         onClose={() => setShowCreateModal(false)}
         onSuccess={handleCreateItemSuccess}
+      />
+
+      <ProjectModal
+        open={showProjectModal}
+        onClose={() => setShowProjectModal(false)}
+        onSuccess={handleCreateProjectSuccess}
       />
     </Layout>
   );

@@ -16,9 +16,10 @@ interface CreateItemModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  projectId?: string;
 }
 
-export const CreateItemModal: React.FC<CreateItemModalProps> = ({ open, onClose, onSuccess }) => {
+export const CreateItemModal: React.FC<CreateItemModalProps> = ({ open, onClose, onSuccess, projectId }) => {
   const [type, setType] = useState<CreateItemData['type']>('Command');
   const [content, setContent] = useState('');
   const [tagInput, setTagInput] = useState('');
@@ -52,6 +53,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ open, onClose,
       content: content.trim(),
       tags,
       category_id: categoryId ? parseInt(categoryId) : undefined,
+      project_id: projectId,
       favorite,
       important,
       secure

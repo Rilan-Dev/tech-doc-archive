@@ -71,6 +71,7 @@ export type Database = {
           id: number
           important: boolean | null
           owner_id: string | null
+          project_id: string | null
           secure: boolean | null
           tags: string[] | null
           type: Database["public"]["Enums"]["item_type"]
@@ -84,6 +85,7 @@ export type Database = {
           id?: number
           important?: boolean | null
           owner_id?: string | null
+          project_id?: string | null
           secure?: boolean | null
           tags?: string[] | null
           type: Database["public"]["Enums"]["item_type"]
@@ -97,6 +99,7 @@ export type Database = {
           id?: number
           important?: boolean | null
           owner_id?: string | null
+          project_id?: string | null
           secure?: boolean | null
           tags?: string[] | null
           type?: Database["public"]["Enums"]["item_type"]
@@ -108,6 +111,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "items_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
@@ -133,6 +143,121 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["user_role"] | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      project_files: {
+        Row: {
+          content: string
+          created_at: string
+          file_path: string
+          file_type: string | null
+          id: string
+          project_id: string
+          size_bytes: number | null
+          updated_at: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          file_path: string
+          file_type?: string | null
+          id?: string
+          project_id: string
+          size_bytes?: number | null
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          file_path?: string
+          file_type?: string | null
+          id?: string
+          project_id?: string
+          size_bytes?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_files_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_versions: {
+        Row: {
+          commit_hash: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          project_id: string
+          version_name: string
+        }
+        Insert: {
+          commit_hash?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          project_id: string
+          version_name: string
+        }
+        Update: {
+          commit_hash?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          project_id?: string
+          version_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_versions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          created_at: string
+          description: string | null
+          github_branch: string | null
+          github_repo_url: string | null
+          id: string
+          is_public: boolean | null
+          name: string
+          owner_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          github_branch?: string | null
+          github_repo_url?: string | null
+          id?: string
+          is_public?: boolean | null
+          name: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          github_branch?: string | null
+          github_repo_url?: string | null
+          id?: string
+          is_public?: boolean | null
+          name?: string
+          owner_id?: string
+          updated_at?: string
         }
         Relationships: []
       }
