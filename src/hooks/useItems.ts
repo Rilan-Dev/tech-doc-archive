@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
 import { DatabaseItem, DatabaseCategory, CreateItemData } from '@/types/item';
@@ -11,17 +11,17 @@ export const useItems = () => {
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
 
-  const fetchItemsData = async () => {
+  const fetchItemsData = useCallback(async () => {
     const fetchedItems = await itemsApi.fetchItems();
     setItems(fetchedItems);
-  };
+  }, []);
 
-  const fetchCategoriesData = async () => {
+  const fetchCategoriesData = useCallback(async () => {
     const fetchedCategories = await itemsApi.fetchCategories();
     setCategories(fetchedCategories);
-  };
+  }, []);
 
-  const createItem = async (itemData: CreateItemData) => {
+  const createItem = useCallback(async (itemData: CreateItemData) => {
     if (!user) {
       toast.error('You must be logged in to create items');
       return null;
@@ -32,9 +32,9 @@ export const useItems = () => {
       await fetchItemsData();
     }
     return result;
-  };
+  }, [user, fetchItemsData]);
 
-  const updateItem = async (id: number, updates: Partial<DatabaseItem>) => {
+  const updateItem = useCallback(async (id: number, updates: Partial<DatabaseItem>) => {
     if (!user) {
       toast.error('You must be logged in to update items');
       return null;
@@ -45,9 +45,9 @@ export const useItems = () => {
       await fetchItemsData();
     }
     return result;
-  };
+  }, [user, fetchItemsData]);
 
-  const deleteItem = async (id: number) => {
+  const deleteItem = useCallback(async (id: number) => {
     if (!user) {
       toast.error('You must be logged in to delete items');
       return false;
@@ -58,7 +58,7 @@ export const useItems = () => {
       await fetchItemsData();
     }
     return success;
-  };
+  }, [user, fetchItemsData]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -72,7 +72,7 @@ export const useItems = () => {
     } else {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, fetchItemsData, fetchCategoriesData]);
 
   return {
     items,
