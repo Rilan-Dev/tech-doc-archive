@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from './useAuth';
 import { toast } from 'sonner';
 import { 
@@ -16,12 +17,12 @@ export const useProjects = () => {
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
 
-  const fetchProjectsData = async () => {
+  const fetchProjectsData = useCallback(async () => {
     const fetchedProjects = await projectsApi.fetchProjects();
     setProjects(fetchedProjects);
-  };
+  }, []);
 
-  const createProject = async (projectData: CreateProjectData) => {
+  const createProject = useCallback(async (projectData: CreateProjectData) => {
     if (!user) {
       toast.error('You must be logged in to create projects');
       return null;
@@ -32,9 +33,9 @@ export const useProjects = () => {
       await fetchProjectsData();
     }
     return result;
-  };
+  }, [user, fetchProjectsData]);
 
-  const updateProject = async (id: string, updates: Partial<DatabaseProject>) => {
+  const updateProject = useCallback(async (id: string, updates: Partial<DatabaseProject>) => {
     if (!user) {
       toast.error('You must be logged in to update projects');
       return null;
@@ -45,9 +46,9 @@ export const useProjects = () => {
       await fetchProjectsData();
     }
     return result;
-  };
+  }, [user, fetchProjectsData]);
 
-  const deleteProject = async (id: string) => {
+  const deleteProject = useCallback(async (id: string) => {
     if (!user) {
       toast.error('You must be logged in to delete projects');
       return false;
@@ -58,28 +59,28 @@ export const useProjects = () => {
       await fetchProjectsData();
     }
     return success;
-  };
+  }, [user, fetchProjectsData]);
 
-  const fetchProjectFiles = async (projectId: string) => {
+  const fetchProjectFiles = useCallback(async (projectId: string) => {
     return await projectsApi.fetchProjectFiles(projectId);
-  };
+  }, []);
 
-  const createProjectFile = async (fileData: CreateProjectFileData) => {
+  const createProjectFile = useCallback(async (fileData: CreateProjectFileData) => {
     return await projectsApi.createProjectFile(fileData);
-  };
+  }, []);
 
-  const fetchProjectVersions = async (projectId: string) => {
+  const fetchProjectVersions = useCallback(async (projectId: string) => {
     return await projectsApi.fetchProjectVersions(projectId);
-  };
+  }, []);
 
-  const createProjectVersion = async (versionData: CreateProjectVersionData) => {
+  const createProjectVersion = useCallback(async (versionData: CreateProjectVersionData) => {
     if (!user) {
       toast.error('You must be logged in to create versions');
       return null;
     }
 
     return await projectsApi.createProjectVersion(versionData, user.id);
-  };
+  }, [user]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -93,7 +94,7 @@ export const useProjects = () => {
     } else {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, fetchProjectsData]);
 
   return {
     projects,

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { Layout } from '@/components/Layout';
 import { ItemList } from '@/components/ItemList';
@@ -29,7 +29,7 @@ const Index = () => {
 
   // Set up real-time subscription for items
   useEffect(() => {
-    if (!user) return;
+    if (!user || !fetchItems) return;
 
     const channel = supabase
       .channel('items-changes')
@@ -74,7 +74,7 @@ const Index = () => {
   }, [id, projects]);
 
   // Filter items based on route
-  const getFilteredItems = () => {
+  const getFilteredItems = useCallback(() => {
     let filtered = [...items];
 
     if (id && !isNaN(Number(id))) {
@@ -103,9 +103,9 @@ const Index = () => {
     }
 
     return filtered;
-  };
+  }, [items, id, type]);
 
-  const getPageTitle = () => {
+  const getPageTitle = useCallback(() => {
     if (id && !isNaN(Number(id))) {
       const category = items.find(item => item.category_id === Number(id))?.categories?.name;
       return category ? `${category} Documentation` : 'Category Documentation';
@@ -127,19 +127,19 @@ const Index = () => {
       return 'Secure Items';
     }
     return 'Documentation Portal';
-  };
+  }, [items, id, type]);
 
-  const handleCreateItemSuccess = async () => {
+  const handleCreateItemSuccess = useCallback(async () => {
     setShowCreateModal(false);
     await fetchItems(); // Refresh the items list
-  };
+  }, [fetchItems]);
 
-  const handleCreateProjectSuccess = async () => {
+  const handleCreateProjectSuccess = useCallback(async () => {
     setShowProjectModal(false);
     await fetchProjects(); // Refresh the projects list
-  };
+  }, [fetchProjects]);
 
-  const handleEditSuccess = async () => {
+  const handleEditSuccess = useCallback(async () => {
     await fetchItems(); // Refresh the items list
     // Update the selected item if it's currently being viewed
     if (selectedItem) {
@@ -148,12 +148,12 @@ const Index = () => {
         setSelectedItem(updatedItem);
       }
     }
-  };
+  }, [fetchItems, selectedItem, items]);
 
-  const handleDeleteSuccess = async () => {
+  const handleDeleteSuccess = useCallback(async () => {
     await fetchItems(); // Refresh the items list
     setSelectedItem(null); // Go back to list view
-  };
+  }, [fetchItems]);
 
   // Show project view if a project is selected
   if (selectedProject) {
